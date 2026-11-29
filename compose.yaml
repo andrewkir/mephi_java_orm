@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: lms
+      POSTGRES_USER: lms
+      POSTGRES_PASSWORD: ${LMS_DB_PASSWORD:?Set LMS_DB_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lms -d lms"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - lms-data:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: ./Java_ORM_LMS
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      LMS_DB_URL: jdbc:postgresql://db:5432/lms
+      LMS_DB_USER: lms
+      LMS_DB_PASSWORD: ${LMS_DB_PASSWORD:?Set LMS_DB_PASSWORD in .env}
+      LMS_DEMO_ENABLED: ${LMS_DEMO_ENABLED:-true}
+    ports:
+      - "127.0.0.1:${LMS_HTTP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  lms-data:
